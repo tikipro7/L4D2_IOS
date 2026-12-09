@@ -464,16 +464,34 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
     // SettingsArguments runs first, so these values also replace a saved
     // Fit-this-screen/letterbox choice; extra_args.txt can still override.
     l4d2::ios::SetArgument(texts, "--aspect=16:9");
-    l4d2::ios::SetArgument(texts, "--present_letterbox=false");
+    l4d2::ios::SetArgument(texts, "--present_letterbox=true");
     l4d2::ios::SetArgument(texts, "--present_allow_overscan_cutoff=false");
     l4d2::ios::SetArgument(texts, "--gpu_sin_msaa=true");
     l4d2::ios::SetArgument(texts, "--present_effect=none");
-    l4d2::boot::Trace("[VIEWPORT] aspect=16:9 letterbox=false overscan=false msaa=off effect=none");
     l4d2::ios::SetArgument(texts, "--log_flush_interval=1");
     l4d2::ios::SetArgument(texts, "--ios_xma_starve_reset=false");
     l4d2::ios::SetArgument(texts, "--ios_utility_qos_guest=false");
     l4d2::ios::SetArgument(texts, "--ios_utility_qos=false");
     l4d2::ios::ApplyExtraArguments(docs / "extra_args.txt", texts);
+
+    // Log the effective viewport arguments only after extra_args.txt has
+    // been applied, so this trace cannot report stale pre-override values.
+    auto effective_arg = [&texts](const std::string& name, const std::string& fallback) {
+        const std::string prefix = name + "=";
+        for (auto it = texts.rbegin(); it != texts.rend(); ++it) {
+            if (it->rfind(prefix, 0) == 0) return it->substr(prefix.size());
+        }
+        return fallback;
+    };
+    l4d2::boot::Trace("[VIEWPORT] effective aspect=" + effective_arg("--aspect", "<unset>") +
+                      " letterbox=" + effective_arg("--present_letterbox", "<unset>") +
+                      " overscan=" + effective_arg("--present_allow_overscan_cutoff", "<unset>") +
+                      " effect=" + effective_arg("--present_effect", "<unset>"));
+
+    // Force the touch overlay on iPhone so a saved false setting does not
+    // leave the game without on-screen controls.
+    l4d2::ios::SetArgument(texts, "--ios_touch_controls=true");
+    l4d2::boot::Trace("[INPUT] ios_touch_controls=true (forced for touch-first iOS)");
 
     std::vector<char*> game_argv;
     game_argv.reserve(texts.size() + 1);

@@ -203,23 +203,32 @@ protected:
     }
 
     void OnPreLaunchModule() override {
-        l4d2::boot::Trace("game: OnPreLaunchModule (registering Source Engine multi-module subsystem)");
+        l4d2::boot::Trace("[MODULES] OnPreLaunchModule begin");
         std::string game_root = rex::cvar::GetFlagByName("game_data_root");
         std::string save_root = rex::cvar::GetFlagByName("user_data_root");
+        l4d2::boot::Trace("[MODULES] game_data_root=" + game_root);
         l4d2::ModuleLoader::Instance().Init(game_root, save_root);
+        l4d2::boot::Trace("[MODULES] ModuleLoader::Init complete");
 
         // Pass 1: Pre-load all Source Engine recompiled modules with call_entry=false.
         // This ensures all 17 DLL images are mapped, base relocations applied, and cross-DLL
         // imports/variables wired before any DllMain executes in Pass 2.
         if (auto* app_runtime = runtime(); app_runtime && app_runtime->kernel_state()) {
+            l4d2::boot::Trace("[MODULES] PreloadSourceModules begin");
             l4d2::ModuleLoader::Instance().PreloadSourceModules(app_runtime->kernel_state());
+            l4d2::boot::Trace("[MODULES] PreloadSourceModules complete");
         }
     }
 
     void OnShutdown() override {
-        l4d2::boot::Trace("game: OnShutdown");
+        l4d2::boot::Trace("[SHUTDOWN] OnShutdown begin");
+        l4d2::boot::Trace("[SHUTDOWN] RemoveFpsCounter begin");
         l4d2::touch::RemoveFpsCounter();
+        l4d2::boot::Trace("[SHUTDOWN] RemoveFpsCounter dispatched");
+        l4d2::boot::Trace("[SHUTDOWN] ModuleLoader::Shutdown begin");
         l4d2::ModuleLoader::Instance().Shutdown();
+        l4d2::boot::Trace("[SHUTDOWN] ModuleLoader::Shutdown complete");
+        l4d2::boot::Trace("[SHUTDOWN] OnShutdown complete");
     }
 };
 
