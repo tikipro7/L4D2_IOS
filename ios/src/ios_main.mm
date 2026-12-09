@@ -398,7 +398,6 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
         l4d2::ios::SetArgument(texts, a);
         l4d2::boot::Trace("setting: " + a);
     }
-    l4d2::ios::ApplyExtraArguments(docs / "extra_args.txt", texts);
 
     // Ensure cache and data directories exist
     const fs::path caches = l4d2::ios::CachesFolder();
@@ -411,18 +410,19 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
     l4d2::ios::CleanStalePipelineCache(caches / "rexglue");
     l4d2::ios::CleanStalePipelineCache(docs / "cache");
 
-    // Hard defaults for stability
+    // Defaults for the 16 Pro Max. extra_args.txt is applied afterwards,
+    // so it can still override these values for testing.
     l4d2::ios::SetArgument(texts, "--title_id=454108D4");
     l4d2::ios::SetArgument(texts, "--l4d2_title_id=454108D4");
     l4d2::ios::SetArgument(texts, "--ios_iso_stream=true");
-    l4d2::ios::SetArgument(texts, "--low_ram_texture_cache=true");
-    l4d2::ios::SetArgument(texts, "--ios_readback_max_kb=64");
-    l4d2::ios::SetArgument(texts, "--resolution=1280x720");
+    l4d2::ios::SetArgument(texts, "--low_ram_texture_cache=false");
+    l4d2::ios::SetArgument(texts, "--half_res_textures=false");
+    l4d2::ios::SetArgument(texts, "--ios_readback_max_kb=16384");
     l4d2::ios::SetArgument(texts, "--log_flush_interval=1");
     l4d2::ios::SetArgument(texts, "--ios_xma_starve_reset=false");
     l4d2::ios::SetArgument(texts, "--ios_utility_qos_guest=false");
     l4d2::ios::SetArgument(texts, "--ios_utility_qos=false");
-    l4d2::ios::SetArgument(texts, "--ios_retina=true");
+    l4d2::ios::ApplyExtraArguments(docs / "extra_args.txt", texts);
 
     std::vector<char*> game_argv;
     game_argv.reserve(texts.size() + 1);
