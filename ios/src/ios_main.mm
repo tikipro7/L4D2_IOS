@@ -4,6 +4,8 @@
 #import <fcntl.h>
 #import <unistd.h>
 #import <sys/stat.h>
+#import <sys/sysctl.h>
+#import <cstdlib>
 #import <pthread.h>
 #import <vector>
 #import <string>
@@ -72,12 +74,31 @@ static void SetArgument(std::vector<std::string>& args, const std::string& raw_a
     args.push_back(arg);
 }
 
+static std::string DeviceModel() {
+    size_t size = 0;
+    if (sysctlbyname("hw.machine", nullptr, &size, nullptr, 0) != 0 || size == 0) {
+        return "unknown";
+    }
+    std::vector<char> machine(size);
+    if (sysctlbyname("hw.machine", machine.data(), &size, nullptr, 0) != 0) {
+        return "unknown";
+    }
+    return std::string(machine.data());
+}
+
 static void ApplyExtraArguments(const fs::path& file, std::vector<std::string>& args) {
     NSData* data = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:file.c_str()]];
-    if (!data) return;
+    if (!data) {
+        l4d2::boot::Trace("[EXTRA_ARGS] File found: NO (" + file.string() + ")");
+        return;
+    }
 
     NSString* text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-    if (!text) return;
+    if (!text) {
+        l4d2::boot::Trace("[EXTRA_ARGS] File found: YES, but it is not valid UTF-8");
+        return;
+    }
+    int extra_count = 0;
 
     if ([text hasPrefix:@"\uFEFF"]) {
         text = [text substringFromIndex:1];
@@ -91,9 +112,12 @@ static void ApplyExtraArguments(const fs::path& file, std::vector<std::string>& 
         line = line.substr(a, b - a + 1);
         if (line.compare(0, 2, "--") == 0) {
             SetArgument(args, line);
+            ++extra_count;
             l4d2::boot::Trace("extra_args.txt: " + line);
         }
     }
+    l4d2::boot::Trace("[EXTRA_ARGS] File found: YES, loaded " +
+                      std::to_string(extra_count) + " arguments");
 }
 
 static void CleanStalePipelineCache(const fs::path& cacheDir) {
@@ -119,7 +143,6 @@ static std::vector<std::string> GameArguments(const fs::path& docs, const fs::pa
         "l4d2recomp",
         "--title_id=454108D4",
         "--l4d2_title_id=454108D4",
-        "--cl=-novid",
         "--gpu_plugin=xenos",
         "--gpu_backend=vulkan",
         "--render_target_path_vulkan=fbo",
@@ -410,14 +433,33 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
     l4d2::ios::CleanStalePipelineCache(caches / "rexglue");
     l4d2::ios::CleanStalePipelineCache(docs / "cache");
 
-    // Defaults for the 16 Pro Max. extra_args.txt is applied afterwards,
-    // so it can still override these values for testing.
+    // Device profile. iPhone 15/15 Plus (A16, 6 GB) use conservative
+    // defaults; iPhone 15 Pro and later use the normal profile.
+    // extra_args.txt is applied afterwards, so it can still override these.
+    const std::string device_model = l4d2::ios::DeviceModel();
+    const bool conservative_profile =
+        device_model == "iPhone15,4" || device_model == "iPhone15,5";
+    l4d2::boot::Trace("[PROFILE] Device: " + device_model);
+    l4d2::boot::Trace(std::string("[PROFILE] Type: ") +
+                      (conservative_profile ? "Conservative" : "Normal"));
+    l4d2::boot::Trace("[PROFILE] Res: 1280x720, FPS: " +
+                      std::string(conservative_profile ? "30" : "60") +
+                      ", LowRAM: " +
+                      std::string(conservative_profile ? "true" : "false"));
     l4d2::ios::SetArgument(texts, "--title_id=454108D4");
     l4d2::ios::SetArgument(texts, "--l4d2_title_id=454108D4");
     l4d2::ios::SetArgument(texts, "--ios_iso_stream=true");
-    l4d2::ios::SetArgument(texts, "--low_ram_texture_cache=false");
+    l4d2::ios::SetArgument(texts, "--resolution=1280x720");
+    l4d2::ios::SetArgument(texts, conservative_profile
+                                      ? "--ios_fps_cap=30"
+                                      : "--ios_fps_cap=60");
+    l4d2::ios::SetArgument(texts, conservative_profile
+                                      ? "--low_ram_texture_cache=true"
+                                      : "--low_ram_texture_cache=false");
     l4d2::ios::SetArgument(texts, "--half_res_textures=false");
     l4d2::ios::SetArgument(texts, "--ios_readback_max_kb=16384");
+    l4d2::ios::SetArgument(texts, "--ios_narrow_invalidation=true");
+    l4d2::ios::SetArgument(texts, "--ios_texture_stats=true");
     l4d2::ios::SetArgument(texts, "--log_flush_interval=1");
     l4d2::ios::SetArgument(texts, "--ios_xma_starve_reset=false");
     l4d2::ios::SetArgument(texts, "--ios_utility_qos_guest=false");
