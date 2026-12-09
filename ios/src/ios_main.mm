@@ -460,6 +460,15 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
     l4d2::ios::SetArgument(texts, "--ios_readback_max_kb=16384");
     l4d2::ios::SetArgument(texts, "--ios_narrow_invalidation=true");
     l4d2::ios::SetArgument(texts, "--ios_texture_stats=true");
+    // Keep the guest picture and host presentation in the same 16:9 shape.
+    // SettingsArguments runs first, so these values also replace a saved
+    // Fit-this-screen/letterbox choice; extra_args.txt can still override.
+    l4d2::ios::SetArgument(texts, "--aspect=16:9");
+    l4d2::ios::SetArgument(texts, "--present_letterbox=false");
+    l4d2::ios::SetArgument(texts, "--present_allow_overscan_cutoff=false");
+    l4d2::ios::SetArgument(texts, "--gpu_sin_msaa=true");
+    l4d2::ios::SetArgument(texts, "--present_effect=none");
+    l4d2::boot::Trace("[VIEWPORT] aspect=16:9 letterbox=false overscan=false msaa=off effect=none");
     l4d2::ios::SetArgument(texts, "--log_flush_interval=1");
     l4d2::ios::SetArgument(texts, "--ios_xma_starve_reset=false");
     l4d2::ios::SetArgument(texts, "--ios_utility_qos_guest=false");
