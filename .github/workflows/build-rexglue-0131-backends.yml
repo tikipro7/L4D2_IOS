@@ -1,0 +1,72 @@
+name: L4D2 ReXGlue 0.13.1 backend artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: Backend to build
+        required: true
+        type: choice
+        options:
+          - vulkan
+          - metal
+          - both
+        default: both
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: ${{ fromJSON(inputs.backend == 'both' && '["vulkan","metal"]' || format('["{0}"]', inputs.backend)) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: metal-driver
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --find clang
+          xcrun --sdk iphoneos --find clang++
+
+      - name: Install build tools
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install cmake ninja
+          python3 -m pip install --upgrade pip
+
+      - name: Build ReXGlue 0.13.1 + Vulkan runtime
+        run: bash tools/ios/prepare_rexglue_0131.sh
+
+      - name: Build XeniOS Metal driver
+        if: matrix.backend == 'metal'
+        run: bash tools/ios/build_metal_driver_0131.sh
+
+      - name: Verify backend binaries
+        run: |
+          test -f local/0131/runtime-ios/librexgpu-xenos-vulkan.dylib
+          xcrun lipo -verify_arch arm64 local/0131/runtime-ios/librexgpu-xenos-vulkan.dylib
+          if [ "${{ matrix.backend }}" = "metal" ]; then
+            test -f local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
+            xcrun lipo -verify_arch arm64 local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
+          fi
+
+      - name: Upload backend runtime artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: L4D2-ReXGlue-0131-${{ matrix.backend }}-backend
+          path: |
+            local/0131/runtime-ios/*.dylib
+            local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
+          if-no-files-found: error
+          retention-days: 7
