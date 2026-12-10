@@ -417,11 +417,6 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
     // 8. Build arguments
     auto texts = l4d2::ios::GameArguments(docs, g_selected_game_root);
 
-    for (const std::string& a : l4d2::launcher::SettingsArguments(docs)) {
-        l4d2::ios::SetArgument(texts, a);
-        l4d2::boot::Trace("setting: " + a);
-    }
-
     // Ensure cache and data directories exist
     const fs::path caches = l4d2::ios::CachesFolder();
     std::error_code ec;
@@ -435,7 +430,8 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
 
     // Device profile. iPhone 15/15 Plus (A16, 6 GB) use conservative
     // defaults; iPhone 15 Pro and later use the normal profile.
-    // extra_args.txt is applied afterwards, so it can still override these.
+    // Saved launcher settings are applied after these defaults below.
+    // iPhone 15/15 Plus performance limits are reasserted after saved settings.
     const std::string device_model = l4d2::ios::DeviceModel();
     const bool conservative_profile =
         device_model == "iPhone15,4" || device_model == "iPhone15,5";
@@ -457,14 +453,32 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
                                       ? "--low_ram_texture_cache=true"
                                       : "--low_ram_texture_cache=false");
     l4d2::ios::SetArgument(texts, "--half_res_textures=false");
+
+    // Apply persisted launcher preferences after generic device defaults.
+    for (const std::string& a : l4d2::launcher::SettingsArguments(docs)) {
+        l4d2::ios::SetArgument(texts, a);
+        l4d2::boot::Trace("setting: " + a);
+    }
+
+    // Keep the iPhone 15 / 15 Plus conservative profile authoritative:
+    // saved preferences must not raise its resolution/FPS or disable
+    // its low-RAM cache / half-resolution texture policy.
+    if (conservative_profile) {
+        l4d2::ios::SetArgument(texts, "--resolution=1280x720");
+        l4d2::ios::SetArgument(texts, "--ios_fps_cap=30");
+        l4d2::ios::SetArgument(texts, "--low_ram_texture_cache=true");
+        l4d2::ios::SetArgument(texts, "--half_res_textures=false");
+    }
+
+    // Preserve the validated readback and viewport defaults after saved settings.
+    // extra_args.txt remains the final explicit override.
     l4d2::ios::SetArgument(texts, "--ios_readback_max_kb=16384");
-    l4d2::ios::SetArgument(texts, "--ios_narrow_invalidation=true");
-    l4d2::ios::SetArgument(texts, "--ios_texture_stats=true");
-    // Keep the guest picture and host presentation in the same 16:9 shape.
-    // SettingsArguments runs first, so these values also replace a saved
-    // Fit-this-screen/letterbox choice; extra_args.txt can still override.
     l4d2::ios::SetArgument(texts, "--aspect=16:9");
     l4d2::ios::SetArgument(texts, "--present_letterbox=true");
+    l4d2::ios::SetArgument(texts, "--ios_narrow_invalidation=true");
+    l4d2::ios::SetArgument(texts, "--ios_texture_stats=true");
+    // Keep overscan and presentation effects consistent with the protected
+    // 16:9 letterboxed viewport; extra_args.txt remains the final override.
     l4d2::ios::SetArgument(texts, "--present_allow_overscan_cutoff=false");
     l4d2::ios::SetArgument(texts, "--gpu_sin_msaa=true");
     l4d2::ios::SetArgument(texts, "--present_effect=none");
@@ -483,6 +497,11 @@ static int L4D2_SDLMain(int argc, char* argv[]) {
         }
         return fallback;
     };
+    l4d2::boot::Trace("[PROFILE] effective resolution=" + effective_arg("--resolution", "<unset>") +
+                      " fps=" + effective_arg("--ios_fps_cap", "<unset>") +
+                      " low_ram=" + effective_arg("--low_ram_texture_cache", "<unset>") +
+                      " half_res_textures=" + effective_arg("--half_res_textures", "<unset>") +
+                      " readback_kb=" + effective_arg("--ios_readback_max_kb", "<unset>"));
     l4d2::boot::Trace("[VIEWPORT] effective aspect=" + effective_arg("--aspect", "<unset>") +
                       " letterbox=" + effective_arg("--present_letterbox", "<unset>") +
                       " overscan=" + effective_arg("--present_allow_overscan_cutoff", "<unset>") +
