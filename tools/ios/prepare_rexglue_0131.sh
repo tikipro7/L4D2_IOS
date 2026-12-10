@@ -71,6 +71,10 @@ cmake --build "$BUILD" --parallel "${BUILD_JOBS:-8}" --target \
   rexfilesystem rexapu rexhid rexui rexgpu-xenos-vulkan \
   rexapu-sdl3 rexhid-sdl3 rexui-sdl3
 
+# CMake places shared libraries under their target directories. Copy them to
+# the build root so workflow checks and artifacts have stable paths.
+find "$BUILD" -type f -name '*.dylib' ! -path "$BUILD/*.dylib" -exec cp -f {} "$BUILD/" \;
+
 echo "$REX_SRC" > "$LOCAL/rexglue-source.path"
 echo "$BUILD" > "$LOCAL/runtime-ios.path"
 echo "[OK] ReXGlue $REX_TAG iOS runtime built: $BUILD"
