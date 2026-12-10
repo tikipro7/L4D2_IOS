@@ -67,5 +67,5 @@ REXGLUE_SOURCE="$REX_SRC" \
 
 DRIVER="$ROOT/local/xenios-gpu/ios/librexgpu-xenos-metal.dylib"
 test -f "$DRIVER"
-xcrun lipo -verify_arch arm64 "$DRIVER"
+xcrun lipo "$DRIVER" -verify_arch arm64
 echo "[OK] Metal driver built: $DRIVER"
