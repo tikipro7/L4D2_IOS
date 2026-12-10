@@ -44,7 +44,7 @@ if [[ ! -f "$MVK_ARCHIVE" ]]; then
 fi
 mkdir -p "$MVK_ROOT"
 if [[ ! -f "$MVK_ROOT/static/MoltenVK.xcframework/ios-arm64/libMoltenVK.a" ]]; then
-  tar -xf "$MVK_ARCHIVE" --strip-components=1 -C "$MVK_ROOT"
+  tar -xf "$MVK_ARCHIVE" --strip-components=2 -C "$MVK_ROOT"
 fi
 
 MVK_LIB="$MVK_ROOT/static/MoltenVK.xcframework/ios-arm64/libMoltenVK.a"
