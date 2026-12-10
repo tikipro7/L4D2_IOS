@@ -21,7 +21,11 @@ eval /usr/bin/cc -x c $(echo "$FLAGS" | sed 's/-std=gnu++20//') -I$XS/third_part
 for f in surface_ios metal_presenter_surface_ios; do
   eval /usr/bin/c++ -x objective-c++ -fblocks -I$D/shim $FLAGS -c $XS/src/xenia/ui/ios/game/$f.mm -o $OBJ/$f.o
 done
-eval /usr/bin/c++ -x objective-c++ -fblocks -I$D/shim $FLAGS -std=gnu++23 -I$L/local/0131/runtime-ios/include -I$RS/include -I$SDK/include -Wno-error -c $D/metal_driver.mm -o $OBJ/metal_driver.o
+VERSION_H=$(find "$L/local" -path '*/include/rex/version.h' -print | head -n 1)
+echo "ReXGlue version header: $VERSION_H"
+test -n "$VERSION_H"
+VERSION_INCLUDE=$(dirname "$(dirname "$VERSION_H")")
+eval /usr/bin/c++ -x objective-c++ -fblocks -I$D/shim $FLAGS -std=gnu++23 -I$VERSION_INCLUDE -I$RS/include -I$SDK/include -Wno-error -c $D/metal_driver.mm -o $OBJ/metal_driver.o
 eval /usr/bin/c++ -x objective-c++ -fblocks $FLAGS -std=gnu++23 -I$D -I$SDK/include -Wno-error -c $D/imgui_overlay.mm -o $OBJ/imgui_overlay.o
 SYSROOT=$(xcrun --sdk iphoneos --show-sdk-path)
 /usr/bin/c++ -dynamiclib -arch arm64 -isysroot $SYSROOT -miphoneos-version-min=26.0 -install_name @rpath/librexgpu-xenos-metal.dylib \
