@@ -55,10 +55,10 @@ jobs:
       - name: Verify backend binaries
         run: |
           test -f local/0131/runtime-ios/librexgpu-xenos-vulkan.dylib
-          xcrun lipo -verify_arch arm64 local/0131/runtime-ios/librexgpu-xenos-vulkan.dylib
+          xcrun lipo local/0131/runtime-ios/librexgpu-xenos-vulkan.dylib -verify_arch arm64
           if [ "${{ matrix.backend }}" = "metal" ]; then
             test -f local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
-            xcrun lipo -verify_arch arm64 local/xenios-gpu/ios/librexgpu-xenos-metal.dylib
+            xcrun lipo local/xenios-gpu/ios/librexgpu-xenos-metal.dylib -verify_arch arm64
           fi
 
       - name: Upload backend runtime artifacts
