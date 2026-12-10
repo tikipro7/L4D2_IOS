@@ -73,7 +73,12 @@ cmake --build "$BUILD" --parallel "${BUILD_JOBS:-8}" --target \
 
 # CMake places shared libraries under their target directories. Copy them to
 # the build root so workflow checks and artifacts have stable paths.
-find "$BUILD" -mindepth 2 -type f -name '*.dylib' -exec cp -f {} "$BUILD/" \;
+echo "[DYLIBS] Generated shared libraries:"
+find "$BUILD" \( -type f -o -type l \) -name '*.dylib*' -print
+find "$BUILD" -mindepth 2 \( -type f -o -type l \) -name '*.dylib' \
+  -exec cp -Lf {} "$BUILD/" \;
+echo "[DYLIBS] Copied to build root:"
+find "$BUILD" -maxdepth 1 \( -type f -o -type l \) -name '*.dylib' -print
 mkdir -p "$REX_SRC/out"
 ln -sfn "$BUILD" "$REX_SRC/out/ios-arm64"
 
