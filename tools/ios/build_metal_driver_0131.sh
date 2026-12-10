@@ -23,10 +23,34 @@ actual="$(git -C "$XENIOS_SOURCE" rev-parse HEAD)"
   exit 2
 }
 
-# XeniOS documents this as its iOS device Release build path.
+# Build XeniOS for iOS using its official CMake configuration. The Metal
+# driver scripts expect a single-config Ninja tree at build-ios.
 (
   cd "$XENIOS_SOURCE"
-  ./xb build --target_os=ios --config=release
+  ./xenia-build.py slang
+  git submodule update --init --depth=1 -j"$(sysctl -n hw.ncpu)" \
+    $(grep -oE 'path = .+' .gitmodules | sed 's/path = //' \
+      | grep -Ev '^(third_party/DirectXShaderCompiler|third_party/mesa)$')
+  git submodule update --init --recursive --depth=1 \
+    -j"$(sysctl -n hw.ncpu)" third_party/wxWidgets
+  ./xenia-build.py fetchdata
+
+  cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build build-host --target xenia-shader-cc
+  shader_cc="$(find "$XENIOS_SOURCE/build-host" -type f -name xenia-shader-cc -perm -u+x -print -quit)"
+  test -n "$shader_cc"
+
+  cmake -S . -B "$XENIOS_BUILD" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_OSX_SYSROOT=iphoneos \
+    -DCMAKE_OSX_ARCHITECTURES=arm64 \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \
+    -DXENIA_BUILD_IOS_TRACE_APP=OFF \
+    -DXENIA_IOS_COMPATIBILITY_DATA_DIR="$XENIOS_SOURCE/build/data_repos/game-compatibility" \
+    -DXENIA_IOS_HOST_SHADER_COMPILER="$shader_cc"
+  cmake --build "$XENIOS_BUILD" --parallel "${BUILD_JOBS:-8}" \
+    --target xenia-gpu xenia-gpu-metal xenia-ui-metal
 )
 
 test -f "$XENIOS_BUILD/obj/iOS/libxenia-ui-metal.a" || {
