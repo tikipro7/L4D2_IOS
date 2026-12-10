@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LOCAL="${L4D2_LOCAL_DIR:-$ROOT/local/0131}"
 REX_SRC="${REXGLUE_SOURCE:-$LOCAL/rexglue-source}"
 XENIOS_SOURCE="${XENIOS_SOURCE:-$LOCAL/XeniOS}"
-XENIOS_COMMIT="0761cac73"
+XENIOS_COMMIT="0761cac73829cbb7dc2b85ba4060fe01e6d4bb27"
 XENIOS_BUILD="${XENIOS_BUILD:-$XENIOS_SOURCE/build-ios}"
 
 if [[ ! -d "$REX_SRC/.git" ]]; then
