@@ -25,7 +25,7 @@ VERSION_H=$(find "$L/local" -path '*/include/rex/version.h' -print | head -n 1)
 echo "ReXGlue version header: $VERSION_H"
 test -n "$VERSION_H"
 VERSION_INCLUDE=$(dirname "$(dirname "$VERSION_H")")
-eval /usr/bin/c++ -x objective-c++ -fblocks -I$D/shim $FLAGS -std=gnu++23 -I$VERSION_INCLUDE -I$RS/include -I$SDK/include -Wno-error -c $D/metal_driver.mm -o $OBJ/metal_driver.o
+eval /usr/bin/c++ -x objective-c++ -fblocks -I$D/shim $FLAGS -std=gnu++23 -fexperimental-library -I$VERSION_INCLUDE -I$RS/include -I$SDK/include -Wno-error -c $D/metal_driver.mm -o $OBJ/metal_driver.o
 eval /usr/bin/c++ -x objective-c++ -fblocks $FLAGS -std=gnu++23 -I$D -I$SDK/include -Wno-error -c $D/imgui_overlay.mm -o $OBJ/imgui_overlay.o
 SYSROOT=$(xcrun --sdk iphoneos --show-sdk-path)
 /usr/bin/c++ -dynamiclib -arch arm64 -isysroot $SYSROOT -miphoneos-version-min=26.0 -install_name @rpath/librexgpu-xenos-metal.dylib \
